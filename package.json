@@ -1,0 +1,12 @@
+{
+  "name": "social-auth-backend",
+  "version": "1.0.0",
+  "description": "Backend implementation for social auth linking",
+  "type": "module",
+  "dependencies": {
+    "cassandra-driver": "^4.6.0",
+    "uuid": "^9.0.0",
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  }
+}

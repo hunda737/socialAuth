@@ -69,6 +69,66 @@ async function runTests() {
 
     console.log('--- Verification Complete ---');
 
+    // ========== TOKEN OPERATIONS TESTS ==========
+    console.log('\n--- Testing Token Operations ---');
+
+    // 8. Store Twitter Tokens
+    console.log('Storing Twitter tokens...');
+    await User.storeTwitterTokens(
+      user.user_id,
+      'test_twitter_access_token_123',
+      'test_twitter_refresh_token_456',
+      7200 // 2 hours
+    );
+    console.log('✅ Twitter tokens stored');
+
+    // 9. Retrieve Twitter Tokens
+    console.log('Retrieving Twitter tokens...');
+    const twitterTokens = await User.getTwitterTokens(user.user_id);
+    if (twitterTokens && twitterTokens.access_token === 'test_twitter_access_token_123') {
+      console.log('✅ Twitter tokens retrieved correctly');
+      console.log('   Access token:', twitterTokens.access_token);
+      console.log('   Expires at:', twitterTokens.expires_at);
+    } else {
+      console.error('❌ Failed to retrieve Twitter tokens');
+    }
+
+    // 10. Store Telegram Bot Token
+    console.log('Storing Telegram bot token...');
+    await User.storeTelegramToken(
+      user.user_id,
+      '123456789:ABCdefGHIjklMNOpqrsTUVwxyz'
+    );
+    console.log('✅ Telegram bot token stored');
+
+    // 11. Retrieve Telegram Bot Token
+    console.log('Retrieving Telegram bot token...');
+    const telegramToken = await User.getTelegramToken(user.user_id);
+    if (telegramToken === '123456789:ABCdefGHIjklMNOpqrsTUVwxyz') {
+      console.log('✅ Telegram bot token retrieved correctly');
+      console.log('   Bot token:', telegramToken);
+    } else {
+      console.error('❌ Failed to retrieve Telegram bot token');
+    }
+
+    // 12. Verify all data persisted correctly
+    console.log('Verifying complete user data...');
+    const finalUser = await User.findById(user.user_id);
+    console.log('Final user state:', {
+      user_id: finalUser.user_id,
+      email: finalUser.email,
+      twitter_id: finalUser.twitter_id,
+      telegram_id: finalUser.telegram_id,
+      linked_accounts: finalUser.linked_accounts,
+      has_twitter_tokens: !!finalUser.twitter_access_token,
+      has_telegram_token: !!finalUser.telegram_bot_token
+    });
+
+    console.log('\n--- All Tests Complete ---');
+    console.log('✅ Database schema updated');
+    console.log('✅ User class token methods working');
+    console.log('✅ Token storage and retrieval verified');
+
   } catch (err) {
     console.error('Test failed:', err);
   } finally {

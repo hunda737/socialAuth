@@ -21,7 +21,12 @@ const queries = [
     email text,
     twitter_id text,
     telegram_id text,
+    facebook_id text,
     linked_accounts text,
+    twitter_access_token text,
+    twitter_refresh_token text,
+    twitter_token_expires_at timestamp,
+    telegram_bot_token text,
     created_at timestamp,
     updated_at timestamp
   )`,
@@ -29,7 +34,8 @@ const queries = [
   // Create Indexes
   `CREATE INDEX IF NOT EXISTS ON ${KEYSPACE}.${TABLE} (email)`,
   `CREATE INDEX IF NOT EXISTS ON ${KEYSPACE}.${TABLE} (twitter_id)`,
-  `CREATE INDEX IF NOT EXISTS ON ${KEYSPACE}.${TABLE} (telegram_id)`
+  `CREATE INDEX IF NOT EXISTS ON ${KEYSPACE}.${TABLE} (telegram_id)`,
+  `CREATE INDEX IF NOT EXISTS ON ${KEYSPACE}.${TABLE} (facebook_id)`
 ];
 
 async function initDb() {

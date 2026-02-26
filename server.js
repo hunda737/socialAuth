@@ -2,18 +2,24 @@ import express from 'express';
 import cors from 'cors';
 import User from './User.js';
 import Logger from './helpers/Logger.js';
+import { postToTwitter, uploadMediaToTwitter } from './helpers/TwitterPoster.js';
+import { postToTelegram } from './helpers/TelegramPoster.js';
+
+import multer from 'multer';
 
 const app = express();
 const port = 8080;
+const upload = multer({ storage: multer.memoryStorage() });
 
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // 1. Register User
 app.post('/api/register', async (req, res) => {
   try {
-    const { email, user_id, twitter_id, telegram_id } = req.body;
-    Logger.info('Registration attempt', { email, user_id });
+    const { email, user_id, twitter_id, telegram_id, facebook_id } = req.body;
+    Logger.info('Registration attempt', { email, user_id, twitter_id, telegram_id, facebook_id });
 
     if (!email) return res.status(400).json({ error: 'Email is required' });
     if (!user_id) return res.status(400).json({ error: 'User ID is required' });
@@ -24,7 +30,17 @@ app.post('/api/register', async (req, res) => {
       return res.status(400).json({ error: 'User already exists' });
     }
 
-    const user = await User.create({ user_id, email, twitter_id, telegram_id });
+    const user = await User.create({ user_id, email });
+
+    if (twitter_id != null)
+      await User.linkAccount(user_id, 'twitter', twitter_id);
+
+    if (telegram_id != null)
+      await User.linkAccount(user_id, 'telegram', telegram_id);
+
+    if (facebook_id != null)
+      await User.linkAccount(user_id, 'facebook', facebook_id);
+
     Logger.info('User registered successfully', { user_id, email });
     res.json(user);
   } catch (err) {
@@ -116,6 +132,190 @@ app.get('/api/user/:id', async (req, res) => {
     else res.status(404).json({ error: 'User not found' });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// ============= TOKEN MANAGEMENT ENDPOINTS =============
+
+// 6. Store Twitter Tokens
+app.post('/api/tokens/twitter', async (req, res) => {
+  try {
+    const { user_id, access_token, refresh_token, expires_in } = req.body;
+    Logger.info('Storing Twitter tokens', { user_id });
+
+    if (!user_id || !access_token || !refresh_token || !expires_in) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    await User.storeTwitterTokens(user_id, access_token, refresh_token, expires_in);
+    Logger.info('Twitter tokens stored successfully', { user_id });
+    res.json({ ok: true, message: 'Twitter tokens stored' });
+  } catch (err) {
+    Logger.error('Store Twitter tokens error', err, { body: req.body });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 7. Get Twitter Tokens
+app.get('/api/tokens/twitter/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    Logger.info('Retrieving Twitter tokens', { userId });
+
+    const tokens = await User.getTwitterTokens(userId);
+    if (!tokens) {
+      Logger.warn('No Twitter tokens found', { userId });
+      return res.status(404).json({ ok: false, error: 'No Twitter tokens found' });
+    }
+
+    res.json({ ok: true, ...tokens });
+  } catch (err) {
+    Logger.error('Get Twitter tokens error', err, { userId: req.params.userId });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 8. Store Telegram Token
+app.post('/api/tokens/telegram', async (req, res) => {
+  try {
+    const { user_id, bot_token } = req.body;
+    Logger.info('Storing Telegram token', { user_id });
+
+    if (!user_id || !bot_token) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    await User.storeTelegramToken(user_id, bot_token);
+    Logger.info('Telegram token stored successfully', { user_id });
+    res.json({ ok: true, message: 'Telegram token stored' });
+  } catch (err) {
+    Logger.error('Store Telegram token error', err, { body: req.body });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 9. Get Telegram Token
+app.get('/api/tokens/telegram/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params;
+    Logger.info('Retrieving Telegram token', { userId });
+
+    const botToken = await User.getTelegramToken(userId);
+    if (!botToken) {
+      Logger.warn('No Telegram token found', { userId });
+      return res.status(404).json({ ok: false, error: 'No Telegram token found' });
+    }
+
+    res.json({ ok: true, bot_token: botToken });
+  } catch (err) {
+    Logger.error('Get Telegram token error', err, { userId: req.params.userId });
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============= POSTING ENDPOINTS =============
+
+// 10. Post to Twitter
+app.post('/api/post/twitter', upload.array('media_files', 4), async (req, res) => {
+  try {
+    const { user_id, text } = req.body;
+    let { media_ids } = req.body;
+    const media_files = req.files;
+    Logger.info('Posting to Twitter', { user_id });
+
+    if (!user_id || !text) {
+      return res.status(400).json({ error: 'Missing required fields: user_id, text' });
+    }
+
+    // Get user's Twitter tokens
+    const tokens = await User.getTwitterTokens(user_id);
+    if (!tokens) {
+      Logger.warn('Twitter not authenticated', { user_id });
+      return res.status(401).json({
+        ok: false,
+        error: 'Twitter not authenticated. Please connect your Twitter account.'
+      });
+    }
+
+    // Check if token is expired and refresh if necessary
+    if (tokens.expires_at && new Date(tokens.expires_at) < new Date()) {
+      Logger.info('Twitter token expired, attempting auto-refresh', { user_id });
+      try {
+        const newUser = await User.refreshTwitterToken(user_id);
+        tokens.access_token = newUser.twitter_access_token;
+        Logger.info('Token refreshed successfully during posting flow', { user_id });
+      } catch (refreshErr) {
+        Logger.error('Auto-refresh failed during posting', refreshErr, { user_id });
+        return res.status(401).json({
+          ok: false,
+          error: 'Twitter session expired and could not be refreshed. Please re-authenticate.'
+        });
+      }
+    }
+
+    // Initialize media_ids array if it doesn't exist
+    if (!media_ids) media_ids = [];
+    if (typeof media_ids === 'string') media_ids = [media_ids];
+
+    // If files are provided, upload them first
+    if (media_files && media_files.length > 0) {
+      Logger.info(`Uploading ${media_files.length} media files to Twitter`, { user_id });
+      for (const file of media_files) {
+        try {
+          const mediaId = await uploadMediaToTwitter(tokens.access_token, file);
+          media_ids.push(mediaId);
+        } catch (uploadErr) {
+          Logger.error('Media upload failed during Twitter post', uploadErr);
+        }
+      }
+    }
+
+    // Post to Twitter
+    const result = await postToTwitter(tokens.access_token, { text, media_ids });
+    Logger.info('Tweet posted successfully', { user_id, tweet_id: result.tweet_id });
+    res.json(result);
+  } catch (err) {
+    Logger.error('Post to Twitter error', err, { body: req.body });
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// 11. Post to Telegram
+app.post('/api/post/telegram', upload.single('media_file'), async (req, res) => {
+  try {
+    const { user_id, chat_id, text, media_type, parse_mode } = req.body;
+    const media_file = req.file;
+
+    Logger.info('Posting to Telegram', { user_id });
+
+    if (!user_id || !chat_id || (!text && !media_file)) {
+      return res.status(400).json({ error: 'Missing required fields: user_id, chat_id, (text or media_file)' });
+    }
+
+    // Get user's Telegram bot token
+    const botToken = await User.getTelegramToken(user_id);
+    if (!botToken) {
+      Logger.warn('Telegram bot not configured', { user_id });
+      return res.status(401).json({
+        ok: false,
+        error: 'Telegram bot not configured. Please set up your bot token.'
+      });
+    }
+
+    // Post to Telegram
+    const result = await postToTelegram(botToken, {
+      chat_id,
+      text,
+      media_file,
+      media_type,
+      parse_mode
+    });
+
+    Logger.info('Telegram content posted successfully', { user_id, message_id: result.message_id });
+    res.json(result);
+  } catch (err) {
+    Logger.error('Post to Telegram error', err, { body: req.body });
+    res.status(500).json({ ok: false, error: err.message });
   }
 });
 

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SocialAuth Test Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Inter:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-glow: rgba(99, 102, 241, 0.4);
+      --bg: #0f172a;
+      --card-bg: rgba(30, 41, 59, 0.7);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --error: #ef4444;
+      --twitter: #1da1f2;
+      --telegram: #0088cc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.1) 0%, transparent 40%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+      animation: fadeInDown 0.8s ease-out;
+    }
+
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2rem;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    }
+
+    .full-width {
+      grid-column: 1 / -1;
+    }
+
+    section h2 {
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.5rem;
+    }
+
+    .section-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .input-group {
+      margin-bottom: 1.25rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: inherit;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-glow);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      border: none;
+      width: 100%;
+      font-size: 1rem;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background-color: #4f46e5;
+      box-shadow: 0 0 20px var(--primary-glow);
+    }
+
+    .btn-twitter {
+      background-color: var(--twitter);
+      color: white;
+    }
+
+    .btn-telegram {
+      background-color: var(--telegram);
+      color: white;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-top: 1rem;
+    }
+
+    .status-none {
+      background: #334155;
+      color: #94a3b8;
+    }
+
+    .status-ready {
+      background: var(--success);
+      color: white;
+    }
+
+    .log-container {
+      margin-top: 3rem;
+      background: #000;
+      border-radius: 16px;
+      padding: 1.5rem;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.85rem;
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+    }
+
+    .log-entry {
+      margin-bottom: 0.5rem;
+      border-left: 2px solid #334155;
+      padding-left: 0.75rem;
+    }
+
+    .log-entry.info {
+      border-color: var(--primary);
+    }
+
+    .log-entry.success {
+      border-color: var(--success);
+    }
+
+    .log-entry.error {
+      border-color: var(--error);
+    }
+
+    .timestamp {
+      color: #64748b;
+      margin-right: 0.5rem;
+    }
+
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .tabs {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      justify-content: center;
+    }
+
+    .tab {
+      padding: 0.5rem 1.5rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      transition: all 0.3s;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>SocialAuth <span style="color: var(--primary)">Lab</span></h1>
+      <p class="subtitle">Test Environment for Token Storage & Posting</p>
+    </header>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('user')">User Session</div>
+      <div class="tab" onclick="switchTab('twitter')">Twitter</div>
+      <div class="tab" onclick="switchTab('telegram')">Telegram</div>
+    </div>
+
+    <div class="grid">
+      <!-- User Control -->
+      <div id="tab-user" class="card full-width">
+        <section>
+          <h2>
+            <div class="section-icon">👤</div> User Connection
+          </h2>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+            <div>
+              <h3>Create New User</h3>
+              <div class="input-group">
+                <label>Email Address</label>
+                <input type="email" id="reg-email" placeholder="test@example.com">
+              </div>
+              <div class="input-group">
+                <label>User ID (UUID)</label>
+                <input type="text" id="reg-id" placeholder="Optional - auto-generated if empty">
+              </div>
+              <button class="btn btn-primary" onclick="register()">Register New User</button>
+            </div>
+            <div style="border-left: 1px solid var(--border); padding-left: 2rem;">
+              <h3>Session</h3>
+              <div class="input-group">
+                <label>Active User ID</label>
+                <input type="text" id="active-user-id" placeholder="Enter User UUID">
+              </div>
+              <button class="btn" style="background: white; color: black;" onclick="fetchUserStatus()">Check User
+                Status</button>
+
+              <div id="user-info"
+                style="margin-top: 1.5rem; padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 12px; display: none;">
+                <p><strong>Email:</strong> <span id="info-email">-</span></p>
+                <p><strong>Twitter:</strong> <span id="info-twitter-status" class="status-badge status-none">Not
+                    Linked</span></p>
+                <p><strong>Telegram:</strong> <span id="info-telegram-status" class="status-badge status-none">Not
+                    Linked</span></p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Twitter Section -->
+      <div id="tab-twitter" class="card" style="display: none;">
+        <section>
+          <h2>
+            <div class="section-icon" style="background: var(--twitter)">𝕏</div> Twitter Integration
+          </h2>
+
+          <div style="margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border);">
+            <h3>1. Store Tokens</h3>
+            <div class="input-group">
+              <label>Access Token</label>
+              <input type="text" id="tw-access" placeholder="OAuth 2.0 Access Token">
+            </div>
+            <div class="input-group">
+              <label>Refresh Token</label>
+              <input type="text" id="tw-refresh" placeholder="OAuth 2.0 Refresh Token">
+            </div>
+            <div class="input-group">
+              <label>Expires In (Seconds)</label>
+              <input type="number" id="tw-expires" value="7200">
+            </div>
+            <button class="btn btn-twitter" onclick="storeTwitterTokens()">Save Tokens</button>
+          </div>
+
+          <div>
+            <h3>2. Post Tweet</h3>
+            <div class="input-group">
+              <label>Tweet Content</label>
+              <textarea id="tw-text" rows="3" placeholder="What's happening?"></textarea>
+            </div>
+            <div class="input-group">
+              <label>Upload Media (Optional, up to 4)</label>
+              <input type="file" id="tw-media-files" multiple accept="image/*"
+                style="width: 100%; padding: 0.75rem 1rem; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border); border-radius: 12px; color: var(--text);">
+            </div>
+            <button class="btn btn-twitter" onclick="postTweet()">Post Tweet</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Telegram Section -->
+      <div id="tab-telegram" class="card" style="display: none;">
+        <section>
+          <h2>
+            <div class="section-icon" style="background: var(--telegram)">✈</div> Telegram Integration
+          </h2>
+
+          <div style="margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border);">
+            <h3>1. Store Bot Token</h3>
+            <div class="input-group">
+              <label>Bot Token</label>
+              <input type="text" id="tg-bot-token" placeholder="123456:ABC-DEF...">
+            </div>
+            <button class="btn btn-telegram" onclick="storeTelegramToken()">Save Bot Token</button>
+          </div>
+
+          <div>
+            <h3>2. Send Message</h3>
+            <div class="input-group">
+              <label>Chat ID / Channel Username</label>
+              <input type="text" id="tg-chat-id" placeholder="@yourchannel or chat_id">
+            </div>
+            <div class="input-group">
+              <label>Message / Caption</label>
+              <textarea id="tg-text" rows="3" placeholder="Hello subscribers!"></textarea>
+            </div>
+            <div class="input-group">
+              <label>Upload Media (Optional)</label>
+              <input type="file" id="tg-media-file"
+                style="width: 100%; padding: 0.75rem 1rem; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border); border-radius: 12px; color: var(--text);">
+            </div>
+            <div class="input-group">
+              <label>Media Type</label>
+              <select id="tg-media-type"
+                style="width: 100%; padding: 0.75rem 1rem; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border); border-radius: 12px; color: var(--text);">
+                <option value="photo">Photo (Default)</option>
+                <option value="video">Video</option>
+              </select>
+            </div>
+            <button class="btn btn-telegram" onclick="postTelegram()">Send to Telegram</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="log-container" id="logs">
+      <div class="log-entry info"><span class="timestamp">11:59:00</span>SocialAuth Lab initialized. Ready for testing.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:8080/api';
+
+    function log(msg, type = 'info') {
+      const logs = document.getElementById('logs');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      const now = new Date();
+      const ts = now.getHours().toString().padStart(2, '0') + ':' +
+        now.getMinutes().toString().padStart(2, '0') + ':' +
+        now.getSeconds().toString().padStart(2, '0');
+
+      entry.innerHTML = `<span class="timestamp">${ts}</span> ${msg}`;
+      logs.insertBefore(entry, logs.firstChild);
+    }
+
+    function switchTab(target) {
+      ['user', 'twitter', 'telegram'].forEach(t => {
+        document.getElementById(`tab-${t}`).style.display = 'none';
+        document.querySelector(`.tab[onclick="switchTab('${t}')"]`).classList.remove('active');
+      });
+      document.getElementById(`tab-${target}`).style.display = target === 'user' ? 'block' : 'block'; // Adjusted for grid
+      // Grid logic: User tab is full width, others share grid
+      if (target === 'user') {
+        document.getElementById('tab-user').style.display = 'block';
+        document.getElementById('tab-twitter').style.display = 'none';
+        document.getElementById('tab-telegram').style.display = 'none';
+      } else {
+        document.getElementById('tab-user').style.display = 'none';
+        document.getElementById('tab-twitter').style.display = target === 'twitter' ? 'block' : 'none';
+        document.getElementById('tab-telegram').style.display = target === 'telegram' ? 'block' : 'none';
+        // Show both in grid if you want, but for now single view is cleaner
+      }
+      document.querySelector(`.tab[onclick="switchTab('${target}')"]`).classList.add('active');
+    }
+
+    async function register() {
+      const email = document.getElementById('reg-email').value;
+      let userId = document.getElementById('reg-id').value;
+
+      if (!userId) userId = crypto.randomUUID();
+
+      try {
+        log(`Attempting to register: ${email}...`);
+        const res = await fetch(`${API_BASE}/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, user_id: userId })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          log(`User registered! ID: ${data.user_id}`, 'success');
+          document.getElementById('active-user-id').value = data.user_id;
+          await fetchUserStatus();
+        } else {
+          log(`Registration failed: ${data.error}`, 'error');
+        }
+      } catch (e) {
+        log(`Network error: ${e.message}`, 'error');
+      }
+    }
+
+    async function fetchUserStatus() {
+      const userId = document.getElementById('active-user-id').value;
+      if (!userId) {
+        log('Please enter a User ID', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/user/${userId}`);
+        const user = await res.json();
+
+        if (res.ok) {
+          document.getElementById('user-info').style.display = 'block';
+          document.getElementById('info-email').textContent = user.email;
+
+          const twitterBadge = document.getElementById('info-twitter-status');
+          if (user.twitter_access_token) {
+            twitterBadge.textContent = 'Linked & Ready';
+            twitterBadge.className = 'status-badge status-ready';
+          } else {
+            twitterBadge.textContent = 'Not Linked';
+            twitterBadge.className = 'status-badge status-none';
+          }
+
+          const telegramBadge = document.getElementById('info-telegram-status');
+          if (user.telegram_bot_token) {
+            telegramBadge.textContent = 'Token Stored';
+            telegramBadge.className = 'status-badge status-ready';
+          } else {
+            telegramBadge.textContent = 'Not Linked';
+            telegramBadge.className = 'status-badge status-none';
+          }
+
+          log(`Fetched status for user: ${user.email}`, 'success');
+        } else {
+          log(`User not found: ${userId}`, 'error');
+        }
+      } catch (e) {
+        log('Failed to fetch user status', 'error');
+      }
+    }
+
+    async function storeTwitterTokens() {
+      const user_id = document.getElementById('active-user-id').value;
+      const access_token = document.getElementById('tw-access').value;
+      const refresh_token = document.getElementById('tw-refresh').value;
+      const expires_in = parseInt(document.getElementById('tw-expires').value);
+
+      if (!user_id) { log('Active User ID required', 'error'); return; }
+
+      try {
+        const res = await fetch(`${API_BASE}/tokens/twitter`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id, access_token, refresh_token, expires_in })
+        });
+
+        if (res.ok) {
+          log('Twitter tokens stored successfully!', 'success');
+          fetchUserStatus();
+        } else {
+          const data = await res.json();
+          log(`Store failed: ${data.error}`, 'error');
+        }
+      } catch (e) { log(e.message, 'error'); }
+    }
+
+    async function storeTelegramToken() {
+      const user_id = document.getElementById('active-user-id').value;
+      const bot_token = document.getElementById('tg-bot-token').value;
+
+      if (!user_id) { log('Active User ID required', 'error'); return; }
+
+      try {
+        const res = await fetch(`${API_BASE}/tokens/telegram`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id, bot_token })
+        });
+
+        if (res.ok) {
+          log('Telegram token stored successfully!', 'success');
+          fetchUserStatus();
+        } else {
+          const data = await res.json();
+          log(`Store failed: ${data.error}`, 'error');
+        }
+      } catch (e) { log(e.message, 'error'); }
+    }
+
+    async function postTweet() {
+      const user_id = document.getElementById('active-user-id').value;
+      const text = document.getElementById('tw-text').value;
+      const fileInput = document.getElementById('tw-media-files');
+      const files = fileInput.files;
+
+      if (!user_id) { log('Active User ID required', 'error'); return; }
+      if (!text && files.length === 0) { log('Text or Media required', 'error'); return; }
+
+      try {
+        log('Sending tweet...');
+        const formData = new FormData();
+        formData.append('user_id', user_id);
+        formData.append('text', text);
+
+        for (let i = 0; i < files.length; i++) {
+          formData.append('media_files', files[i]);
+        }
+
+        const res = await fetch(`${API_BASE}/post/twitter`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          log(`Tweet posted! ID: ${data.tweet_id}`, 'success');
+        } else {
+          log(`Posting failed: ${data.error}`, 'error');
+        }
+      } catch (e) { log(e.message, 'error'); }
+    }
+
+    async function postTelegram() {
+      const user_id = document.getElementById('active-user-id').value;
+      const chat_id = document.getElementById('tg-chat-id').value;
+      const text = document.getElementById('tg-text').value;
+      const fileInput = document.getElementById('tg-media-file');
+      const media_file = fileInput.files[0];
+      const media_type = document.getElementById('tg-media-type').value;
+
+      if (!user_id) { log('Active User ID required', 'error'); return; }
+      if (!chat_id) { log('Chat ID required', 'error'); return; }
+
+      try {
+        log(`Sending Telegram ${media_file ? media_type : 'message'}...`);
+
+        const formData = new FormData();
+        formData.append('user_id', user_id);
+        formData.append('chat_id', chat_id);
+        formData.append('text', text);
+        formData.append('media_type', media_type);
+        if (media_file) {
+          formData.append('media_file', media_file);
+        }
+
+        const res = await fetch(`${API_BASE}/post/telegram`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          log(`Message sent! ID: ${data.message_id}`, 'success');
+        } else {
+          log(`Telegram failed: ${data.error}`, 'error');
+        }
+      } catch (e) { log(e.message, 'error'); }
+    }
+  </script>
+</body>
+
+</html>
